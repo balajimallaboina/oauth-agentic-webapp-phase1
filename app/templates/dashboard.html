@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Agents Dashboard{% endblock %}
+
+{% block head %}
+<style>
+  .user-card { display: flex; align-items: center; gap: 1rem; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; }
+  .agent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+  @media (max-width: 600px) { .agent-grid { grid-template-columns: 1fr; } }
+  .agent-card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 1.2rem; background: #fff; }
+  .agent-card h3 { font-size: 1rem; margin-bottom: 0.4rem; }
+  textarea { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-family: inherit; font-size: 0.875rem; resize: vertical; }
+  #result-box { margin-top: 1rem; display: none; }
+  .spinner { display: none; color: #666; font-size: 0.875rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="user-card">
+    {% if user.picture %}
+    <img class="avatar" src="{{ user.picture }}" alt="avatar">
+    {% endif %}
+    <div>
+      <strong>{{ user.name }}</strong><br>
+      <span style="font-size: 0.85rem; color: #666;">{{ user.email }} · via {{ user.provider }}</span><br>
+      <span style="font-size: 0.8rem; color: #999;">scopes: {{ user.scopes | join(', ') }}</span>
+    </div>
+    <div style="margin-left: auto;">
+      <a href="/agents/me" class="btn btn-secondary" target="_blank" style="font-size: 0.8rem;">Session JSON</a>
+    </div>
+  </div>
+</div>
+
+<h2 style="margin-top: 1.5rem; font-size: 1.1rem;">Available agents</h2>
+<div class="agent-grid">
+
+  <!-- Research agent -->
+  <div class="agent-card">
+    <h3>Research agent</h3>
+    <p style="font-size: 0.85rem; color: #555; margin-bottom: 0.75rem;">
+      Researcher + Writer crew. Enter a topic to get a structured summary.
+    </p>
+    <input type="text" id="research-topic" placeholder="e.g. OAuth 2.0 PKCE flow"
+           style="width:100%;padding:0.4rem 0.5rem;border:1px solid #ddd;border-radius:4px;margin-bottom:0.5rem;">
+    <button class="btn btn-primary" onclick="runResearch()" style="font-size:0.85rem;">Run ›</button>
+    <div class="spinner" id="research-spinner">Running crew…</div>
+    <pre id="research-result" style="display:none;white-space:pre-wrap;margin-top:0.75rem;font-size:0.8rem;"></pre>
+  </div>
+
+  <!-- Summarize agent -->
+  <div class="agent-card">
+    <h3>Summarise agent</h3>
+    <p style="font-size: 0.85rem; color: #555; margin-bottom: 0.75rem;">
+      Paste any text and get a concise summary. Requires <code>email</code> scope.
+    </p>
+    <textarea id="summarize-text" rows="4" placeholder="Paste text to summarise…"></textarea>
+    <button class="btn btn-primary" onclick="runSummarise()" style="font-size:0.85rem;margin-top:0.5rem;">Run ›</button>
+    <div class="spinner" id="summarise-spinner">Running crew…</div>
+    <pre id="summarise-result" style="display:none;white-space:pre-wrap;margin-top:0.75rem;font-size:0.8rem;"></pre>
+  </div>
+</div>
+
+<script>
+async function runResearch() {
+  const topic = document.getElementById('research-topic').value || 'OAuth 2.0 PKCE';
+  const spinner = document.getElementById('research-spinner');
+  const result = document.getElementById('research-result');
+  spinner.style.display = 'block'; result.style.display = 'none';
+
+  const resp = await fetch('/agents/research', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic })
+  });
+  const data = await resp.json();
+  spinner.style.display = 'none';
+  result.style.display = 'block';
+  result.textContent = resp.ok ? data.result : JSON.stringify(data, null, 2);
+}
+
+async function runSummarise() {
+  const text = document.getElementById('summarize-text').value;
+  if (!text.trim()) return alert('Please enter some text.');
+  const spinner = document.getElementById('summarise-spinner');
+  const result = document.getElementById('summarise-result');
+  spinner.style.display = 'block'; result.style.display = 'none';
+
+  const resp = await fetch('/agents/summarize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  });
+  const data = await resp.json();
+  spinner.style.display = 'none';
+  result.style.display = 'block';
+  result.textContent = resp.ok ? data.result : JSON.stringify(data, null, 2);
+}
+</script>
+{% endblock %}

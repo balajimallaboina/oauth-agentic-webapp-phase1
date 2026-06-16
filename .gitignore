@@ -1,0 +1,36 @@
+.env
+.env.*
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test output
+.pytest_cache/
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Dependency directories
+pip-wheel-metadata/
+
+# Build files
+build/
+dist/
+*.egg-info/
